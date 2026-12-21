@@ -1,28 +1,36 @@
 
-const path = require("path");
-require("dotenv").config({ path: path.join(__dirname, ".env") });
+const dotenv = require("dotenv");
+const mongoose = require("mongoose");
 
-console.log("Environment file:", path.join(__dirname, ".env"));
-console.log("Mongo URI loaded:", Boolean(process.env.MONGO_URI));
+dotenv.config();
 
 const app = require("./app");
-const connectDB = require("./config/db");
+const movieRoutes = require("./routes/movieRoutes");
+
+// Register movies route after app is initialized
+app.use("/api/movies", movieRoutes);
 
 const PORT = process.env.PORT || 5000;
 
+const MONGO_URI =
+    process.env.MONGO_URI ||
+    "mongodb://127.0.0.1:27017/moviehub";
+
+// ========================================
+// START SERVER
+// ========================================
+
 async function startServer() {
     try {
-        if (!process.env.MONGO_URI) {
-            throw new Error("MONGO_URI is missing. Check the .env file next to server.js.");
-        }
+        await mongoose.connect(MONGO_URI);
 
-        await connectDB();
+        console.log("MongoDB connected successfully");
 
         app.listen(PORT, () => {
-            console.log(`Server running on port ${PORT}`);
+            console.log(`Server running on http://localhost:${PORT}`);
         });
     } catch (error) {
-        console.error("Server startup failed:", error.message);
+        console.error("Server startup failed:", error);
         process.exit(1);
     }
 }

@@ -1,41 +1,74 @@
-import { useSearchParams, Link } from "react-router-dom";
-import { movies } from "../data/movies";
+
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { searchMovies } from "../services/movieService";
 import MovieCard from "../components/MovieCard";
 
 function SearchResults() {
     const [searchParams] = useSearchParams();
     const query = searchParams.get("q") || "";
 
-    const results = movies.filter((movie) =>
-        movie.title.toLowerCase().includes(query.toLowerCase())
-    );
+    const [movies, setMovies] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+
+    useEffect(() => {
+        const fetchMovies = async () => {
+            try {
+                setLoading(true);
+                setError("");
+
+                const response = await searchMovies(query, 1);
+
+                setMovies(
+                    response.movies ||
+                    response.results ||
+                    response.data?.movies ||
+                    response.data?.results ||
+                    []
+                );
+            } catch (err) {
+                console.error("Search error:", err);
+                setError("Failed to load search results.");
+                setMovies([]);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        if (query.trim()) {
+            fetchMovies();
+        } else {
+            setMovies([]);
+            setLoading(false);
+        }
+    }, [query]);
+
+    if (loading) {
+        return <h2>Searching movies...</h2>;
+    }
+
+    if (error) {
+        return <h2>{error}</h2>;
+    }
 
     return (
-        <main className="page-container inner-page">
-            <div className="page-heading">
-                <span className="hero-label">SEARCH MOVIEHUB</span>
-                <h1>Search Results</h1>
-                <p>
-                    Results for: <strong>{query || "All movies"}</strong>
-                </p>
-            </div>
+        <div className="movies-page">
+            <h2>Search Results for "{query}"</h2>
 
-            {results.length ? (
-                <div className="movie-grid">
-                    {results.map((movie) => (
-                        <MovieCard key={movie.id} movie={movie} />
+            {movies.length === 0 ? (
+                <p>No movies found.</p>
+            ) : (
+                <div className="movies-grid">
+                    {movies.map((movie) => (
+                        <MovieCard
+                            key={movie._id || movie.id}
+                            movie={movie}
+                        />
                     ))}
                 </div>
-            ) : (
-                <div className="empty-state">
-                    <h2>No matching movies</h2>
-                    <p>Try searching with another movie title.</p>
-                    <Link to="/movies" className="primary-button">
-                        Browse All Movies
-                    </Link>
-                </div>
             )}
-        </main>
+        </div>
     );
 }
 

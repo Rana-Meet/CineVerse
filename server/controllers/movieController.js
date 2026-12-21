@@ -185,7 +185,22 @@ async function discover(req, res, next) {
     }
 }
 
+async function getAllMovies(req, res, next) {
+    try {
+        const movies = await Movie.find()
+            .sort({ createdAt: -1 });
+
+        res.json({
+            movies,
+            totalResults: movies.length
+        });
+    } catch (error) {
+        next(error);
+    }
+}
+
 module.exports = {
+    getAllMovies,
     popular,
     trending,
     topRated,

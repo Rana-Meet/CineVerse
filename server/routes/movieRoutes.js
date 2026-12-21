@@ -10,5 +10,7 @@ router.get("/search", movieController.search);
 router.get("/genres", movieController.genres);
 router.get("/discover", movieController.discover);
 router.get("/:id", movieController.details);
+router.get("/", movieController.getAllMovies);
+
 
 module.exports = router;

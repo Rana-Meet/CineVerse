@@ -1,32 +1,77 @@
+
 const express = require("express");
 const cors = require("cors");
 
+const authRoutes = require("./routes/authRoutes");
 const movieRoutes = require("./routes/movieRoutes");
-const errorMiddleware = require("./middleware/errorMiddleware");
+const watchlistRoutes = require("./routes/watchlistRoutes");
+const ratingRoutes = require("./routes/ratingRoutes");
+const adminRoutes = require("./routes/adminRoutes");
+const contactRoutes = require("./routes/contactRoutes");
 
 const app = express();
 
-app.use(cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173"
-}));
+// =====================================================
+// MIDDLEWARE
+// =====================================================
+
+app.use(
+    cors({
+        origin: "http://localhost:5173",
+        credentials: true
+    })
+);
 
 app.use(express.json());
+
+app.use(
+    express.urlencoded({
+        extended: true
+    })
+);
+
+// =====================================================
+// ROUTES
+// =====================================================
+
+app.use("/api/auth", authRoutes);
+
+app.use("/api/movies", movieRoutes);
+
+app.use("/api/watchlist", watchlistRoutes);
+
+app.use("/api/ratings", ratingRoutes);
+
+// ADMIN ROUTES
+app.use("/api/admin", adminRoutes);
+
+// CONTACT ROUTES
+app.use("/api/contact", contactRoutes);
+
+// =====================================================
+// HEALTH CHECK
+// =====================================================
 
 app.get("/api/health", (req, res) => {
     res.status(200).json({
         success: true,
-        message: "MovieHub API is running"
+        message: "MovieHub API is running."
     });
 });
 
-app.use("/api/movies", movieRoutes);
+// =====================================================
+// 404
+// =====================================================
 
 app.use((req, res) => {
     res.status(404).json({
-        message: "API route not found."
+        success: false,
+        message: `API route not found: ${req.method} ${req.originalUrl}`
     });
 });
 
-app.use(errorMiddleware);
+// =====================================================
+// EXPORT APP
+// =====================================================
 
 module.exports = app;

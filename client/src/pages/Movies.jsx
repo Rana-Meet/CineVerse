@@ -1,26 +1,76 @@
-import { useMemo, useState } from "react";
-import { movies } from "../data/movies";
+
+import { useMemo, useState, useEffect } from "react";
+import { getAllMovies } from "../services/movieService";
 import MovieCard from "../components/MovieCard";
 
 function Movies() {
+    const [movies, setMovies] = useState([]);
     const [search, setSearch] = useState("");
     const [genre, setGenre] = useState("All");
     const [sort, setSort] = useState("title");
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
 
-    const genres = ["All", ...new Set(movies.map((movie) => movie.genre))];
+    useEffect(() => {
+        async function fetchMovies() {
+            try {
+                const data = await getAllMovies();
+                setMovies(Array.isArray(data) ? data : data.movies || []);
+            } catch (err) {
+                console.error(err);
+                setError("Failed to load movies from server.");
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        fetchMovies();
+    }, []);
+
+    const genres = [
+        "All",
+        ...new Set(
+            movies.flatMap((movie) =>
+                Array.isArray(movie.genre)
+                    ? movie.genre
+                    : movie.genre
+                        ? [movie.genre]
+                        : []
+            )
+        )
+    ];
 
     const filteredMovies = useMemo(() => {
         return movies
             .filter((movie) =>
-                movie.title.toLowerCase().includes(search.toLowerCase())
+                movie.title?.toLowerCase().includes(search.toLowerCase())
             )
-            .filter((movie) => genre === "All" || movie.genre === genre)
+            .filter((movie) =>
+                genre === "All" ||
+                (Array.isArray(movie.genre)
+                    ? movie.genre.includes(genre)
+                    : movie.genre === genre)
+            )
             .sort((a, b) => {
-                if (sort === "rating") return b.rating - a.rating;
-                if (sort === "year") return b.year - a.year;
-                return a.title.localeCompare(b.title);
+                if (sort === "rating") {
+                    return (b.rating || 0) - (a.rating || 0);
+                }
+
+                if (sort === "year") {
+                    return (b.year || 0) - (a.year || 0);
+                }
+
+                return (a.title || "").localeCompare(b.title || "");
             });
-    }, [search, genre, sort]);
+    }, [movies, search, genre, sort]);
+
+    if (loading) {
+        return <main className="page-container inner-page">Loading movies...</main>;
+    }
+
+    if (error) {
+        return <main className="page-container inner-page">{error}</main>;
+    }
 
     return (
         <main className="page-container inner-page">
@@ -58,7 +108,7 @@ function Movies() {
             {filteredMovies.length > 0 ? (
                 <div className="movie-grid">
                     {filteredMovies.map((movie) => (
-                        <MovieCard key={movie.id} movie={movie} />
+                        <MovieCard key={movie._id || movie.id} movie={movie} />
                     ))}
                 </div>
             ) : (

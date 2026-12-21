@@ -45,3 +45,43 @@ export async function discoverMovies(filters = {}) {
     });
     return data;
 }
+
+
+
+export async function getWatchlist() {
+    const { data } = await api.get("/watchlist");
+
+    return data;
+}
+
+
+export async function addToWatchlist(movieId) {
+    const { data } = await api.post("/watchlist", {
+        movieId
+    });
+
+    return data;
+}
+
+
+export async function removeFromWatchlist(movieId) {
+    const { data } = await api.delete(
+        `/watchlist/${movieId}`
+    );
+
+    return data;
+}
+
+
+export async function checkWatchlist(movieId) {
+    const { data } = await api.get(
+        `/watchlist/check/${movieId}`
+    );
+
+    return data;
+}
+
+export async function getAllMovies() {
+    const { data } = await api.get("/movies");
+    return data;
+}
