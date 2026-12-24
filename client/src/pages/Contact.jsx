@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 
 function Contact() {
@@ -10,19 +9,24 @@ function Contact() {
     });
 
     const [status, setStatus] = useState("");
+    const [statusType, setStatusType] = useState("");
     const [loading, setLoading] = useState(false);
 
     const handleChange = (e) => {
-        setForm({
-            ...form,
-            [e.target.name]: e.target.value
-        });
+        const { name, value } = e.target;
+
+        setForm((prevForm) => ({
+            ...prevForm,
+            [name]: value
+        }));
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+
         setLoading(true);
         setStatus("");
+        setStatusType("");
 
         try {
             const response = await fetch(
@@ -39,10 +43,14 @@ function Contact() {
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.message || "Failed to send message");
+                throw new Error(
+                    data.message || "Failed to send message."
+                );
             }
 
             setStatus("Message sent successfully! Thank you.");
+            setStatusType("success");
+
             setForm({
                 name: "",
                 email: "",
@@ -50,7 +58,10 @@ function Contact() {
                 message: ""
             });
         } catch (error) {
-            setStatus(error.message || "Something went wrong.");
+            setStatus(
+                error.message || "Something went wrong. Please try again."
+            );
+            setStatusType("error");
         } finally {
             setLoading(false);
         }
@@ -59,14 +70,16 @@ function Contact() {
     return (
         <div className="contact-page">
             <div className="contact-container">
-                <h1>Contact <span>Us</span></h1>
+                <h1>
+                    Contact <span>Us</span>
+                </h1>
 
-                <p>
+                <p className="contact-description">
                     Have a question, suggestion, or feedback?
                     We'd love to hear from you.
                 </p>
 
-                <form onSubmit={handleSubmit}>
+                <form onSubmit={handleSubmit} className="contact-form">
                     <input
                         type="text"
                         name="name"
@@ -100,18 +113,23 @@ function Contact() {
                         value={form.message}
                         onChange={handleChange}
                         required
-                        rows="6"
+                        rows={6}
                     />
 
                     <button type="submit" disabled={loading}>
                         {loading ? "Sending..." : "Send Message"}
                     </button>
 
-                    {status && <p>{status}</p>}
+                    {status && (
+                        <p className={`contact-status ${statusType}`}>
+                            {status}
+                        </p>
+                    )}
                 </form>
 
                 <div className="contact-email">
                     <p>Or email us directly</p>
+
                     <a href="mailto:ranameet165@gmail.com">
                         ranameet165@gmail.com
                     </a>
